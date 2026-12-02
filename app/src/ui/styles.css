@@ -136,9 +136,33 @@ body,
   outline-offset: 2px;
 }
 
+/* A panel = an optional banner (always visible) + the part that scrolls. */
 .tab-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tab-panel[hidden] {
+  display: none; /* "display: flex" above would otherwise show hidden panels */
+}
+
+.tab-scroll {
+  min-height: 0;
   padding: 1rem;
   overflow-y: auto;
+}
+
+/* Very low windows (or strong zoom): let the whole panel scroll, or a banner would fill it. The
+   page footer still shows the disclaimer. */
+@media (max-height: 480px) {
+  .tab-panel {
+    overflow-y: auto;
+  }
+
+  .tab-scroll {
+    overflow-y: visible;
+  }
 }
 
 /* A label above its form control. */
@@ -363,12 +387,8 @@ li > .stop-text {
   font-size: 0.8rem;
 }
 
-/* Plan tab (#24). The disclaimer stays at the top while the plan scrolls under it. */
+/* Plan tab (#24). */
 .plan-disclaimer {
-  position: sticky;
-  top: -1rem; /* .tab-panel has 1rem padding: stick to the panel's edge, not below it */
-  z-index: 1;
-  margin: -1rem -1rem 0;
   padding: 0.75rem 1rem;
   background: var(--warn-bg);
   font-size: 0.85rem;

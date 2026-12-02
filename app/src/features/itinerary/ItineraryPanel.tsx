@@ -48,6 +48,8 @@ export function ItineraryPanel({ route, language }: ItineraryPanelProps) {
   // The button to focus after the next render (set by move and remove).
   const focusNext = useRef<string | null>(null);
 
+  // No dependency list on purpose: this runs after EVERY render, because the row to focus exists
+  // only after the render that follows a move or a removal. Otherwise it does nothing.
   useEffect(() => {
     if (!focusNext.current) return;
     document.getElementById(focusNext.current)?.focus();
@@ -56,6 +58,12 @@ export function ItineraryPanel({ route, language }: ItineraryPanelProps) {
 
   const flags = flagsByDay(days, stops);
   const warningCount = flags.flat().length;
+  // Naming the days matters: when a warning only moves to another day the count stays the same,
+  // and a screen reader announces the status line only if its text changes.
+  const warnedDays = flags
+    .map((list, index) => (list.length > 0 ? index + 1 : 0))
+    .filter((day) => day > 0)
+    .join(', ');
 
   /** Move day `index` up or down; the focus stays on the same button of the same day. */
   function move(index: number, step: -1 | 1) {
@@ -85,7 +93,7 @@ export function ItineraryPanel({ route, language }: ItineraryPanelProps) {
       >
         {warningCount === 0
           ? t('plan.noWarnings', language)
-          : t('plan.warningCount', language, { count: warningCount })}
+          : t('plan.warningCount', language, { count: warningCount, days: warnedDays })}
       </p>
 
       <ol className="day-list" data-testid="day-list">

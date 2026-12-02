@@ -8,8 +8,11 @@
  * - only the selected tab is reachable with the Tab key (tabIndex 0, the others -1); inside the
  *   row, ArrowLeft/ArrowRight move between tabs (wrapping round) and Home/End jump to the ends
  *   (see tabKeys.ts). Moving with the keys also selects the tab ("automatic activation");
- * - a panel with no control of its own (today Plan and Layers) gets tabIndex 0, so Tab from its
- *   tab still lands somewhere and a screen reader reads the panel.
+ * - a panel that does not START with a control (today Plan, which starts with the disclaimer, and
+ *   Layers, which has only text) gets tabIndex 0, so Tab from its tab does not skip that text.
+ *
+ * A tab can have a `banner` (the Plan tab's disclaimer). It sits above the part that scrolls, so it
+ * is always visible and can never cover the control that has the keyboard focus.
  *
  * Panels that are not selected are HIDDEN (the `hidden` attribute), not removed: every tab's
  * aria-controls must point at an element that exists, and a panel keeps its state (for example
@@ -24,6 +27,8 @@ export interface PanelTab {
   id: 'trek' | 'plan' | 'layers';
   labelKey: MessageKey;
   content: ReactNode;
+  /** Shown above the content; does not scroll away. */
+  banner?: ReactNode;
   /** True if the panel starts with a control (select, button…) that Tab can reach. */
   hasControls: boolean;
 }
@@ -84,7 +89,8 @@ export function SidePanel({ tabs, language }: SidePanelProps) {
           hidden={index !== selected}
           className="tab-panel"
         >
-          {tab.content}
+          {tab.banner}
+          <div className="tab-scroll">{tab.content}</div>
         </div>
       ))}
     </aside>

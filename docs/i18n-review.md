@@ -28,14 +28,14 @@ add the reviewer's name, and fix `app/src/i18n/ne.json` if needed.
 | `stops.heading` | Overnight stops | रात बस्ने ठाउँहरू | Needs review | |
 | `stops.item` | Day {day} · {name} · {altitude} m | दिन {day} · {name} · {altitude} मि. | Needs review (keep {day}, {name}, {altitude}; is "मि." the right abbreviation for metres?) | |
 | `plan.disclaimerTitle` | Not medical advice | चिकित्सा सल्लाह होइन | Needs review (safety wording — high priority) | |
-| `plan.noTrek` | Choose a trek in the Trek tab to plan its days. | दिनहरूको योजना बनाउन पदयात्रा ट्याबमा पदयात्रा छान्नुहोस्। | Needs review | |
+| `plan.noTrek` | No trek is loaded yet. See the Trek tab. | अहिले कुनै पदयात्रा लोड भएको छैन। पदयात्रा ट्याब हेर्नुहोस्। | Needs review | |
 | `plan.heading` | Your itinerary | तपाईंको यात्रा-तालिका | Needs review | |
-| `plan.intro` | Choose where you sleep each night. The check updates at once. | हरेक रात कहाँ सुत्ने छान्नुहोस्। जाँच तुरुन्तै अद्यावधिक हुन्छ। | Needs review | |
+| `plan.intro` | Choose where you sleep each night. The check updates at once. The Trek tab and the map keep the trek's own days. | हरेक रात कहाँ सुत्ने छान्नुहोस्। जाँच तुरुन्तै अद्यावधिक हुन्छ। पदयात्रा ट्याब र नक्सामा पदयात्राकै दिनहरू रहन्छन्। | Needs review | |
 | `plan.noWarnings` | No warnings from the two checks below. That does not mean the plan is safe for you. | तलका दुई जाँचबाट कुनै चेतावनी छैन। यसको अर्थ योजना तपाईंका लागि सुरक्षित छ भन्ने होइन। | Needs review (safety wording — high priority) | |
-| `plan.warningCount` | Warnings: {count}. See the days marked below. | चेतावनी: {count}। तल चिन्ह लगाइएका दिनहरू हेर्नुहोस्। | Needs review | |
+| `plan.warningCount` | Warnings: {count}. Days with a warning: {days}. | चेतावनी: {count}। चेतावनी भएका दिन: {days}। | Needs review | |
 | `plan.warning` | Warning: | चेतावनी: | Needs review | |
 | `plan.tooFast` | Sleeps {gain} m higher than the night before. Above {threshold} m, the guidance is at most {maxGain} m higher per night. | अघिल्लो रातभन्दा {gain} मि. माथि सुतिँदैछ। {threshold} मि. माथि, प्रति रात बढीमा {maxGain} मि. मात्र माथि सुत्ने मार्गदर्शन छ। | Needs review (safety wording — high priority) | |
-| `plan.restDayNeeded` | {nights} nights in a row sleeping higher, above {threshold} m. This check asks for a rest day after {maxNights} such nights. | {threshold} मि. माथि लगातार {nights} रात झन् माथि सुतिँदैछ। यो जाँचले यस्ता {maxNights} रातपछि एक विश्राम दिन माग्छ। | Needs review (safety wording — high priority) | |
+| `plan.restDayNeeded` | {nights} nights in a row sleeping higher than the night before, above {threshold} m. This check asks for a rest day after {maxNights} such nights. | {threshold} मि. माथि लगातार {nights} रात हरेक रात अघिल्लो रातभन्दा माथि सुतिँदैछ। यो जाँचले यस्ता {maxNights} रातपछि एक विश्राम दिन माग्छ। | Needs review (safety wording — high priority) | |
 | `plan.sleepAt` | Day {day}: sleep at | दिन {day}: सुत्ने ठाउँ | Needs review | |
 | `plan.stopOption` | {name} ({altitude} m) | {name} ({altitude} मि.) | Needs review | |
 | `plan.up` | Up | माथि | Needs review | |
@@ -48,7 +48,7 @@ add the reviewer's name, and fix `app/src/i18n/ne.json` if needed.
 | `plan.removeDay` | Remove day {day} | दिन {day} हटाउनुहोस् | Needs review | |
 | `plan.addDay` | Add a day at the end | अन्त्यमा एक दिन थप्नुहोस् | Needs review | |
 | `plan.reset` | Reset to the trek's own plan | पदयात्राकै योजनामा फर्काउनुहोस् | Needs review | |
-| `plan.rules` | The two checks, above {threshold} m: at most {maxGain} m more sleeping altitude per night, and a rest day after {maxNights} nights of going higher. Based on the Wilderness Medical Society guidelines (Luks et al., 2019 and 2024). | {threshold} मि. माथिका दुई जाँच: प्रति रात सुत्ने उचाइ बढीमा {maxGain} मि. थप्ने, र {maxNights} रात माथि गएपछि एक विश्राम दिन। Wilderness Medical Society का मार्गदर्शन (Luks र अन्य, २०१९ र २०२४) मा आधारित। | Needs review (safety wording — high priority) | |
+| `plan.rules` | The two checks look only at nights above {threshold} m: sleeping at most {maxGain} m higher than the night before, and a rest day after {maxNights} nights in a row of sleeping higher. The first night is not checked, because there is no night before it to compare with. Based on the Wilderness Medical Society guidelines (Luks et al., 2019 and 2024), which ask for a rest day every 3 to 4 days. | दुई जाँचले {threshold} मि. माथिका रात मात्र हेर्छन्: अघिल्लो रातभन्दा बढीमा {maxGain} मि. माथि सुत्ने, र लगातार {maxNights} रात अघिल्लो रातभन्दा माथि सुतेपछि एक विश्राम दिन। पहिलो रात जाँचिँदैन, किनभने तुलना गर्न त्यसअघिको रात छैन। Wilderness Medical Society का मार्गदर्शन (Luks र अन्य, २०१९ र २०२४) मा आधारित, जसले हरेक ३ देखि ४ दिनमा एक विश्राम दिन भन्छ। | Needs review (safety wording — high priority) | |
 | `stops.hint` | Choose a day to highlight the trail walked that day. | त्यस दिन हिँडिने बाटो नक्सामा देखाउन दिन छान्नुहोस्। | Needs review | |
 | `stops.stageLength` | {km} km along the trail from the previous stop | अघिल्लो बिसौनीबाट बाटो हुँदै {km} कि.मि. | Needs review (keep {km}) | |
 | `fly.play` | Play flythrough | उडान दृश्य चलाउनुहोस् | Needs review | |

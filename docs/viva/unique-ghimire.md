@@ -298,8 +298,11 @@ trek's id as the panel's key makes another trek start afresh. Without it, switch
 treks that are already downloaded would mix one trek's days with the other's stops and crash;
 a mutation check showed the test had to switch back to a cached trek to see that.
 
-**Safety wording.** "No warnings" says it does not mean the plan is safe. The numbers in the
-sentences come from the checker's constants. The banner never scrolls away.
+**Safety wording.** "No warnings" says it does not mean the plan is safe. The rules text says the
+first night is not checked (one single night at 4,600 m gives no warning, because there is no
+night before it). The numbers in the sentences come from the checker's constants; the words must
+be checked by people. The banner sits above the scrolling part, so it never scrolls away and never
+covers the control that has the focus.
 
 ## Key concepts from first principles
 
@@ -439,6 +442,8 @@ sentences come from the checker's constants. The banner never scrolls away.
     description (`aria-describedby`) of that day's drop-down, and starts with "Warning".
 42. **Why aria-disabled and moving the focus?** — A disabled button, or a row that moved or was
     removed, loses the keyboard focus; the user would have to start again at the top.
+43. **The plan is one night at 4,600 m and there is no warning. Is that right?** — Yes for the code:
+    the rules compare a night with the one before; the first night has none. The tab says so.
 
 ## AI use in this part
 

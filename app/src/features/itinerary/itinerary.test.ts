@@ -106,6 +106,13 @@ describe('flagsByDay', () => {
     expect(flags[3]).toEqual([{ night: 4, rule: 'too-fast', gainM: 1000 }]);
   });
 
+  it('the first night is never checked, however high (the Plan tab says so in words)', () => {
+    expect(flagsByDay([{ key: 0, stopId: 'e' }], STOPS)).toEqual([[]]); // one night at 4,600 m
+    const eFirst = moveDay(moveDay(moveDay(moveDay(PLAN, 4, -1), 3, -1), 2, -1), 1, -1);
+    expect(eFirst[0].stopId).toBe('e');
+    expect(flagsByDay(eFirst, STOPS)[0]).toEqual([]);
+  });
+
   it('refuses a day at a stop the trek does not have', () => {
     expect(() => flagsByDay([{ key: 0, stopId: 'nowhere' }], STOPS)).toThrow(RangeError);
   });

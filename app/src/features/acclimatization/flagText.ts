@@ -2,8 +2,9 @@
  * flagText.ts — an acclimatization warning in plain words, in the chosen language.
  * Owner: Unique Ghimire. Related FR: FR5, FR6, issue #24.
  *
- * The numbers in the sentences (3,000 m, 500 m, 3 nights) come from the checker's own constants,
- * so the text can never say something different from the rule that raised the warning.
+ * The NUMBERS in the sentences (3,000 m, 500 m, 3 nights) come from the checker's own constants, so
+ * they cannot differ from the rule. The words around them are in en.json / ne.json and must be
+ * checked by people against the rule (docs/i18n-review.md).
  * GENERAL GUIDANCE, NOT MEDICAL ADVICE.
  */
 import { t, type Language } from '../../i18n';

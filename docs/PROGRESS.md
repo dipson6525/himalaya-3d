@@ -9,19 +9,25 @@ what the TEAM must do next, open questions.
 
 **Done**
 
-- Plan tab: a sticky "Not medical advice" banner, one row per night with a sleeping-stop
+- Plan tab: a fixed "Not medical advice" banner, one row per night with a sleeping-stop
   drop-down, move up / down, rest day, remove, add a day, reset; warnings next to the day they are
   about, recomputed on every change (ADR-032).
 - Warning texts use the checker's own numbers; "no warnings" never says a plan is safe.
 - e2e with a synthetic high route (`high-route.geojson`, made-up altitudes). Screenshot
   `docs/screenshots/m5-itinerary-warnings-synthetic.png`.
+- Code review found no logic bug, but: the text implied the first night is checked (it never is;
+  now said in words), the sticky banner could hide the focused control (now outside the scrolling
+  part), the status line stayed silent when a warning only moved, rule wording that was not exact,
+  and missing test steps (Down, removing in the middle, tablet width, a bad file). All fixed.
 - 22 new strings in English and Nepali (machine-drafted, in `docs/i18n-review.md`; the safety
   sentences are high priority).
 
 **Test evidence (local, Windows, one e2e worker):** `npm run lint` clean; `npm run typecheck` clean;
-Vitest 179 passed; e2e 22 passed with the token, 21 passed + 1 skipped without. Mutation checks,
-each made `itinerary.spec.ts` fail: focus not put back, warning not tied to its drop-down, banner
-not sticky, reset doing nothing, the panel's `key` missing (after adding the cached-switch step).
+Vitest 180 passed; e2e 24 passed with the token, 23 passed + 1 skipped without. Mutation checks,
+each made `itinerary.spec.ts` fail: focus not put back, warning not tied to its drop-down, reset
+doing nothing, the panel's `key` missing, the old overlapping banner, "down" moving up, removing
+focusing the last day, a status line without the days, the bad-file check missing. Two of these
+were first NOT caught and the tests were made stricter.
 
 **Team next**
 

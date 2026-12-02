@@ -147,9 +147,9 @@ export function App() {
     {
       id: 'plan',
       labelKey: 'tabs.plan',
+      banner: <PlanDisclaimer language={LANGUAGE} />,
       content: (
         <>
-          <PlanDisclaimer language={LANGUAGE} />
           {currentRoute ? (
             // The key makes another trek start its own plan (a new component, fresh state).
             <ItineraryPanel key={routes.selectedId} route={currentRoute} language={LANGUAGE} />

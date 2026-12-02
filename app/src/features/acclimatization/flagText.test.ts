@@ -14,7 +14,7 @@ describe('flagText', () => {
 
   it('rest day needed: says how many nights in a row, and what the check asks for', () => {
     expect(flagText({ night: 5, rule: 'rest-day-needed', nightsGaining: 4 }, 'en')).toBe(
-      '4 nights in a row sleeping higher, above 3,000 m. This check asks for a rest day after 3 such nights.',
+      '4 nights in a row sleeping higher than the night before, above 3,000 m. This check asks for a rest day after 3 such nights.',
     );
   });
 
