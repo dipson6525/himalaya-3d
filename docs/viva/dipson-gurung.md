@@ -34,7 +34,7 @@ keeps English and Nepali in sync, and the requirements and architecture document
 | `app/src/features/elevation/ElevationSampler.tsx`, `ProfileStrip.tsx` | Sampling inside the globe; the Chart.js strip under it | FR4 |
 | `app/e2e/profile.spec.ts` | Browser test: chart, totals, data note, Hide / Show | FR4 |
 | `app/src/features/elevation/profileHover.ts`, `ProfileHoverContext.tsx` | The shared highlighted distance and its provider | FR4 |
-| `app/src/features/elevation/frameThrottle.ts` (+ test) | At most one update per animation frame | FR4 |
+| `app/src/features/elevation/trailPick.ts` (+ test) | Did a click hit the trail, also under other things? | FR4 |
 | `app/src/features/elevation/ProfileHoverMarker.tsx` | Marker on the globe; clicks on the trail | FR4 |
 | `app/e2e/profile-link.spec.ts` | Browser tests: chart → map, map → chart | FR4 |
 
@@ -236,17 +236,20 @@ and the globe marker. The page inside the provider is passed as `children`, elem
 already made, so they are not rebuilt.
 
 **Chart → map, step by step.**
-1. Chart.js calls `onHover`; `chart.scales.x.getValueForPixel(x)` turns the mouse's x into km.
-2. `frameThrottle` keeps only the newest value and sends it once per animation frame.
+1. Our Chart.js plugin's `afterEvent` gets the mouse; `chart.scales.x.getValueForPixel(x)` turns
+   its x into km. Off the plot or off the chart means null.
+2. Chart.js passes on at most one event per animation frame, in order, so a "leave" can never be
+   overtaken by an older "move". (Our first version used `onHover`, a `mouseleave` listener and
+   our own throttle; there the older move could win and the marker stayed. Code review found it.)
 3. The marker finds the place: cumulative distances + binary search (`locateDistance`) +
    `pointOnSegment` (#18), and moves its entity there.
-4. The chart's plugin draws the line and dot from a ref; `chart.draw()` repaints, no rebuild.
-5. Chart.js only calls `onHover` inside the plot area, so leaving is caught with the canvas's
-   `mouseleave` (the e2e test found that the highlight stayed).
+4. The plugin's `afterDatasetsDraw` draws the line and dot from a ref; `chart.draw()` repaints,
+   no rebuild.
 
-**Map → chart.** Cesium's `scene.pick` tells what is under the click (a 9 × 9 px box). If it is the
-trail entity (`trail-<route id>`), the ground under the click gives [lon, lat], and
-`nearestPointOnLine` (#49) gives the distance along the trail.
+**Map → chart.** Cesium's `scene.drillPick` gives everything under the click (a 9 × 9 px box), so
+the trail is found even under the yellow day highlight (a plain `pick` only sees the top thing;
+code review found that). If the trail entity (`trail-<route id>`) is among it, the ground under
+the click gives [lon, lat], and `nearestPointOnLine` (#49) gives the distance along the trail.
 
 ## Key concepts from first principles
 
@@ -394,12 +397,13 @@ trail entity (`trail-<route id>`), the ground under the click gives [lon, lat], 
     stop to stop counts the way back too.
 37. **Why is the highlighted distance not state in App?** — It changes many times a second; App
     state would re-render the whole page each time. Its own provider re-renders only its readers.
-38. **What does frameThrottle do?** — Keeps only the newest value and passes it on once per
-    animation frame, so a fast mouse does not cause work nobody sees.
-39. **How do you know which point on the trail was clicked?** — Pick checks it was the trail; the
+38. **Why does a fast mouse not flood the page with updates?** — Chart.js passes on at most one
+    mouse event per animation frame, in order; only the strip and the marker re-render.
+39. **How do you know which point on the trail was clicked?** — drillPick finds the trail, the
     ground under the click gives lon/lat; the nearest point of the trail gives the distance.
-40. **How does a keyboard user get this information?** — The link itself needs a pointer; the
-    totals, the stop list and the stage lengths give the same facts as text.
+40. **How does a keyboard user get this information?** — Only the main facts, as text: totals,
+    highest terrain point, stops and stage lengths. The height at any distance needs a pointer;
+    that is a known limit.
 
 ## Prove you understand it (do these by hand, no AI)
 
@@ -429,8 +433,8 @@ trail entity (`trail-<route id>`), the ground under the click gives [lon, lat], 
     the keyboard and write down what it reads for the heading, the totals, the chart and the button.
 14. Put a `console.log('render')` in `App` and in `ProfileStrip`, move the mouse over the chart,
     and count the logs. Explain why only one of them grows. Remove the logs afterwards.
-15. Remove the `mouseleave` listener in `ProfileStrip.tsx`, run
-    `npx playwright test e2e/profile-link.spec.ts` (with the token) and explain the failure.
+15. In `ProfileHoverMarker.tsx`, replace `drillPick(...)` by `[viewer.scene.pick(...)]`, run
+    `npx playwright test e2e/profile-link.spec.ts` and explain which test fails and why.
     Put it back.
 
 ## AI use in this part
@@ -457,10 +461,11 @@ trail entity (`trail-<route id>`), the ground under the click gives [lon, lat], 
   subagent found untrue numbers (0 m without terrain, totals missing the way back, a dead band
   that dropped the last metres before a peak) and smaller issues; all fixed, with tests that fail
   if the fixes are undone.
-- **Issue #22 (2026-11-24):** Claude Code wrote the hover context and provider, `frameThrottle`,
+- **Issue #22 (2026-11-24, review 2026-12-02):** Claude Code wrote the hover context and provider,
   the chart plugin, `ProfileHoverMarker`, their tests, ADR-031 and this section. The e2e test
-  found that leaving the chart did not clear the highlight; fixed. A code-reviewer subagent
-  checked the commit.
+  found that leaving the chart did not clear the highlight. A code-reviewer subagent found
+  blocked clicks under a highlighted day, a marker that could be selected or followed, a lost
+  "leave" event and tests that compared a value with itself; all fixed.
 - **What you must still do:** read the design doc and challenge it (does the layout suit how a
   trekker plans?), compare it with the real app as each feature lands, and do exercises 5–7 and
   11–15 by hand.
@@ -472,7 +477,7 @@ trail entity (`trail-<route id>`), the ground under the click gives [lon, lat], 
   `useRef` concepts, questions 23–29, exercises 8–10, AI use.
 - 2026-11-23 — M4 #21: elevation profile walkthrough (where heights come from, dead band worked
   example, Chart.js lifecycle, data flow), questions 30–34, exercises 11–13, AI use.
-- 2026-11-24 — M4 #22: chart ↔ map link (own provider, frame throttle, chart → map steps,
+- 2026-11-24 — M4 #22: chart ↔ map link (own provider, Chart.js plugin, chart → map steps,
   map → chart), questions 37–40, exercises 14–15, AI use.
 - 2026-11-20 — M1 #7: UI design walkthrough (layout, component tree, shared state, wireframes,
   limits), concepts (context, re-render, derived state, roles, lang, ARIA tabs), questions 8–22,

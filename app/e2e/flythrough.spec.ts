@@ -158,22 +158,27 @@ test('speed: 4× flies further than 0.5×, and a new trek gets the chosen speed 
   await expect(status).toHaveAttribute('data-drawn-stops', '3', { timeout: 30_000 });
   await expect(speed).toHaveValue('4');
 
-  /** Play for 1.5 s, pause, and return the metres flown in that time. */
-  async function flyFor1500ms(): Promise<number> {
+  /**
+   * Play for a while, pause, and return the speed flown in metres per second. Measured with a
+   * clock: on a busy machine the pause click can land seconds late.
+   */
+  async function speedFlown(): Promise<number> {
     await toggle.click();
     await expect(toggle).toHaveAttribute('data-status', 'playing', { timeout: 30_000 });
     const from = Number(await toggle.getAttribute('data-distance'));
+    const start = Date.now();
     await page.waitForTimeout(1500);
     await toggle.click();
     await expect(toggle).toHaveAttribute('data-status', 'paused');
-    return Number(await toggle.getAttribute('data-distance')) - from;
+    const seconds = (Date.now() - start) / 1000;
+    return (Number(await toggle.getAttribute('data-distance')) - from) / seconds;
   }
 
-  const atFour = await flyFor1500ms();
+  const atFour = await speedFlown();
   await speed.selectOption('0.5');
-  const atHalf = await flyFor1500ms();
+  const atHalf = await speedFlown();
   // 4× is 8 times 0.5×. The frame rate changes how far each run gets (each frame counts at most
-  // 0.1 s), so the test only asks for "more than 3 times as far".
+  // 0.1 s), so the test only asks for "more than 3 times as fast".
   expect(atHalf).toBeGreaterThan(0);
   expect(atFour).toBeGreaterThan(3 * atHalf);
 });

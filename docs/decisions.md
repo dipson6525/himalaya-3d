@@ -543,19 +543,25 @@ clicking the trail on the map marks that point on the chart. ADR-018 / ui-design
   `ProfileHoverProvider`, a component of its own wrapped around the page's main area, so a
   change re-renders only the components that read it (the strip and the globe marker), not
   `App`.
-- Chart → map: Chart.js `onHover` turns the mouse's x into a distance; `frameThrottle` passes on
-  only the newest value, at most once per animation frame. Leaving the chart (the canvas's
-  `mouseleave`) clears it, because Chart.js calls `onHover` only inside the plot area (the e2e
-  test found this). The chart marks the distance with a dashed line and a dot, drawn by a small
-  plugin that reads a ref, so the chart is redrawn, not rebuilt.
-- Map → chart: a click is checked with Cesium's pick in a 9 × 9 px box (a 4 px line is hard to
-  hit); if it hit the trail, the ground under the click gives [lon, lat], and the nearest point
-  of the trail gives the distance (as for the daily stages).
-- The globe marker is one entity in its own data source, raised to the top; a new distance only
-  moves it. A new trek starts with nothing highlighted.
-- A visually hidden element carries the marker's state for the e2e tests (the globe is a canvas).
+- Chart → map: a small Chart.js plugin. `afterEvent` turns the mouse's x into a distance; off
+  the plot area or off the chart clears it. Chart.js itself passes on at most one event per
+  animation frame, in order. (A first version used `onHover`, which is only called inside the plot
+  area, with a separate `mouseleave` listener and our own throttle; code review showed the two
+  could overtake each other and leave the marker behind.) `afterDatasetsDraw` marks the distance
+  with a dashed line and a dot from a ref, so the chart is redrawn, not rebuilt.
+- Map → chart: a click is checked with Cesium's `drillPick` in a 9 × 9 px box (a 4 px line is
+  hard to hit), which also sees the trail UNDER a stage highlight, a marker or a label (a plain
+  `pick` did not; code review). The ground under the click gives [lon, lat], and the nearest
+  point of the trail gives the distance (as for the daily stages).
+- The globe marker is one entity in its own data source; a new distance only moves it. It is a
+  pointer, so selecting it (info box) or following it (double-click) is undone. A new trek
+  starts with nothing highlighted.
+- For the e2e tests (both drawings are canvases) an empty hidden element carries the marker's
+  state read back from the Cesium entity, and the chart's canvas the distance it really drew.
 **Alternatives:** the value in `App` state (every mouse move would re-render the whole page);
-Chart.js's own tooltip events only (no way to clear on leaving the chart, no map → chart path).
-**Limits:** The link needs a pointer (mouse or touch); keyboard users get the same information
-as text (totals, stop list, tooltips are not the only source). The e2e test for chart → map
-needs terrain (a chart), so it runs locally with a token; map → chart runs on CI without terrain.
+only Chart.js's own tooltip (no map → chart path).
+**Limits:** The link needs a pointer (mouse or touch). Keyboard and screen-reader users get the
+main facts only (totals, highest terrain point, stops, stage lengths) as text, not the height at
+any distance. After a touch the highlight stays until the next touch off the plot. CI has no
+token, so chart → map and "the chart marks a map click" run only locally; clicking the trail runs
+in both.

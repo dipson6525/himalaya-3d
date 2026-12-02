@@ -4,14 +4,16 @@
  * - map → chart: clicking the trail on the globe sets that distance, so the chart marks it.
  * Owner: Dipson Gurung. The distance is shared through ProfileHoverContext.
  *
- * - The marker is one entity in its own data source (raised to the top, like the stage
- *   highlight). When the distance changes only its position is updated, nothing is rebuilt.
+ * - The marker is one entity in its own data source. When the distance changes only its position
+ *   is updated, nothing is rebuilt. It is a pointer, not something to select or follow: a click or
+ *   double-click that lands on it is undone (otherwise Cesium would open an empty info box, or
+ *   attach the camera to it).
  * - The place for a distance: the trail's cumulative-distance table and binary search (#18).
- * - The place for a click: Cesium's pick tells whether the click hit the trail (a 9 × 9 px box,
- *   since a 4 px line is hard to hit); the globe under the click gives [lon, lat]; the nearest
- *   point of the trail gives the distance (nearestPointOnLine, #49).
- * - It also renders a visually hidden line of text with the marker's state, read by the e2e
- *   tests (the globe itself is a canvas they cannot look inside).
+ * - The place for a click: see trailPick.ts (a 9 × 9 px box, since a 4 px line is hard to hit);
+ *   the globe under the click gives [lon, lat]; the nearest point of the trail gives the distance
+ *   (nearestPointOnLine, #49).
+ * - It also renders one empty element that carries the marker's real state (read back from the
+ *   Cesium entity) for the e2e tests, because they cannot look inside the globe's canvas.
  */
 import {
   Cartesian3,
@@ -24,27 +26,54 @@ import {
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
   type Cartesian2,
+  type Viewer,
 } from 'cesium';
 import { useEffect, useMemo, useRef } from 'react';
 import { useViewer } from '../../engine/ViewerContext';
-import { cumulativeDistancesM, locateDistance, pointOnSegment } from '../../lib/geo/distance';
+import {
+  cumulativeDistancesM,
+  locateDistance,
+  pointOnSegment,
+  type LonLat,
+} from '../../lib/geo/distance';
 import { nearestPointOnLine } from '../../lib/geo/stages';
 import { splitRoute } from '../routes/loadRoutes';
 import type { RouteFile } from '../routes/types';
 import { useProfileHover } from './profileHover';
+import { hitsEntity } from './trailPick';
 
 /** Size of the box around a click in which the trail counts as hit, in pixels. */
 const PICK_BOX_PX = 9;
+/** How many objects on top of each other to look through under a click. */
+const PICK_DEPTH = 5;
+
+/** Radians → degrees. */
+const toDegrees = (radians: number) => (radians * 180) / Math.PI;
+
+/** [lon, lat] in degrees of a Cesium position. */
+function lonLatOf(position: Cartesian3): LonLat {
+  const place = Cartographic.fromCartesian(position);
+  return [toDegrees(place.longitude), toDegrees(place.latitude)];
+}
+
+/** The ground under a screen position as [lon, lat], or null if there is no globe there. */
+function groundUnder(viewer: Viewer, position: Cartesian2): LonLat | null {
+  const ray = viewer.camera.getPickRay(position);
+  if (!ray) return null;
+  const ground = viewer.scene.globe.pick(ray, viewer.scene);
+  return ground ? lonLatOf(ground) : null;
+}
 
 interface ProfileHoverMarkerProps {
   route: RouteFile | null;
 }
 
-/** The hover marker on the globe, and clicks on the trail. Renders only a hidden status line. */
+/** The hover marker on the globe, and clicks on the trail. */
 export function ProfileHoverMarker({ route }: ProfileHoverMarkerProps) {
   const viewer = useViewer();
   const { highlightM, setHighlightM } = useProfileHover();
   const marker = useRef<Entity | null>(null);
+  const testState = useRef<HTMLSpanElement>(null);
 
   // The trail and its distance table, once per route.
   const trail = useMemo(() => {
@@ -58,7 +87,7 @@ export function ProfileHoverMarker({ route }: ProfileHoverMarkerProps) {
   useEffect(() => {
     if (!viewer || !trail) return;
     const dataSource = new CustomDataSource('profile-hover');
-    marker.current = dataSource.entities.add({
+    const entity = dataSource.entities.add({
       show: false,
       point: {
         pixelSize: 12,
@@ -69,40 +98,34 @@ export function ProfileHoverMarker({ route }: ProfileHoverMarkerProps) {
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
       },
     });
+    marker.current = entity;
     let removed = false;
     void viewer.dataSources.add(dataSource).then(() => {
-      if (viewer.isDestroyed()) return;
-      if (removed) viewer.dataSources.remove(dataSource);
-      else viewer.dataSources.raiseToTop(dataSource);
+      if (removed && !viewer.isDestroyed()) viewer.dataSources.remove(dataSource);
+    });
+
+    // The marker must not be selected (info box) or followed by the camera (double-click).
+    const stopSelecting = viewer.selectedEntityChanged.addEventListener((selected?: Entity) => {
+      if (selected === entity) viewer.selectedEntity = undefined;
+    });
+    const stopFollowing = viewer.trackedEntityChanged.addEventListener((tracked?: Entity) => {
+      if (tracked === entity) viewer.trackedEntity = undefined;
     });
 
     const clicks = new ScreenSpaceEventHandler(viewer.scene.canvas);
     clicks.setInputAction((click: { position: Cartesian2 }) => {
-      const picked: unknown = viewer.scene.pick(click.position, PICK_BOX_PX, PICK_BOX_PX);
-      const hitTrail =
-        typeof picked === 'object' &&
-        picked !== null &&
-        'id' in picked &&
-        picked.id instanceof Entity &&
-        picked.id.id === `trail-${trail.id}`;
-      if (!hitTrail) return;
-      // Where on the ground was clicked: the terrain under the click, else the ellipsoid.
-      const ray = viewer.camera.getPickRay(click.position);
-      const ground =
-        (ray && viewer.scene.globe.pick(ray, viewer.scene)) ??
-        viewer.camera.pickEllipsoid(click.position);
-      if (!ground) return;
-      const place = Cartographic.fromCartesian(ground);
-      const lonLat: [number, number] = [
-        (place.longitude * 180) / Math.PI,
-        (place.latitude * 180) / Math.PI,
-      ];
-      setHighlightM(nearestPointOnLine(trail.points, lonLat, trail.cumulative).distanceM);
+      const picks = viewer.scene.drillPick(click.position, PICK_DEPTH, PICK_BOX_PX, PICK_BOX_PX);
+      if (!hitsEntity(picks, `trail-${trail.id}`)) return;
+      const place = groundUnder(viewer, click.position);
+      if (!place) return;
+      setHighlightM(nearestPointOnLine(trail.points, place, trail.cumulative).distanceM);
     }, ScreenSpaceEventType.LEFT_CLICK);
 
     return () => {
       removed = true;
       clicks.destroy();
+      stopSelecting();
+      stopFollowing();
       marker.current = null;
       if (!viewer.isDestroyed()) {
         viewer.dataSources.remove(dataSource);
@@ -116,22 +139,25 @@ export function ProfileHoverMarker({ route }: ProfileHoverMarkerProps) {
   useEffect(() => {
     const entity = marker.current;
     if (!viewer || viewer.isDestroyed() || !trail || !entity) return;
-    if (highlightM === null) {
-      entity.show = false;
-    } else {
+    if (highlightM !== null) {
       const [lon, lat] = pointOnSegment(trail.points, locateDistance(trail.cumulative, highlightM));
       entity.position = new ConstantPositionProperty(Cartesian3.fromDegrees(lon, lat));
-      entity.show = true;
     }
+    entity.show = highlightM !== null;
     viewer.scene.requestRender(); // request-render mode: show the change
+
+    // For the e2e tests: what the Cesium entity really says, not what React asked for.
+    const span = testState.current;
+    const position = entity.position?.getValue(viewer.clock.currentTime);
+    if (!span) return;
+    span.dataset.shown = String(entity.show);
+    span.dataset.place = position
+      ? lonLatOf(position)
+          .map((x) => x.toFixed(4))
+          .join(',')
+      : '';
+    span.dataset.distance = highlightM === null ? '' : String(Math.round(highlightM));
   }, [viewer, trail, highlightM]);
 
-  return (
-    <span
-      className="visually-hidden"
-      data-testid="hover-marker"
-      data-shown={highlightM !== null}
-      data-distance={highlightM === null ? '' : Math.round(highlightM)}
-    />
-  );
+  return <span ref={testState} hidden data-testid="hover-marker" data-shown="false" />;
 }
