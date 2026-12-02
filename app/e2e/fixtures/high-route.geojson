@@ -1,0 +1,117 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "route",
+        "id": "high-route",
+        "name_en": "High Test Route",
+        "name_ne": "उच्च परीक्षण मार्ग",
+        "description_en": "A made-up high route used only in tests.",
+        "description_ne": "परीक्षणका लागि मात्र बनाइएको उच्च मार्ग।",
+        "geometry_source": "TEST"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [86.0, 27.5],
+          [86.025, 27.525],
+          [86.05, 27.55],
+          [86.075, 27.575],
+          [86.1, 27.6]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "stop",
+        "id": "high-a",
+        "name_en": "High Stop A",
+        "name_ne": "उच्च बिसौनी A",
+        "day": 1,
+        "altitude_m": 2800,
+        "altitude_source": "TEST",
+        "description_en": "Synthetic stop.",
+        "description_ne": "परीक्षण बिसौनी।"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [86.0, 27.5]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "stop",
+        "id": "high-b",
+        "name_en": "High Stop B",
+        "name_ne": "उच्च बिसौनी B",
+        "day": 2,
+        "altitude_m": 3200,
+        "altitude_source": "TEST",
+        "description_en": "Synthetic stop.",
+        "description_ne": "परीक्षण बिसौनी।"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [86.025, 27.525]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "stop",
+        "id": "high-c",
+        "name_en": "High Stop C",
+        "name_ne": "उच्च बिसौनी C",
+        "day": 3,
+        "altitude_m": 3800,
+        "altitude_source": "TEST",
+        "description_en": "Synthetic stop.",
+        "description_ne": "परीक्षण बिसौनी।"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [86.05, 27.55]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "stop",
+        "id": "high-d",
+        "name_en": "High Stop D",
+        "name_ne": "उच्च बिसौनी D",
+        "day": 4,
+        "altitude_m": 4200,
+        "altitude_source": "TEST",
+        "description_en": "Synthetic stop.",
+        "description_ne": "परीक्षण बिसौनी।"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [86.075, 27.575]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "stop",
+        "id": "high-e",
+        "name_en": "High Stop E",
+        "name_ne": "उच्च बिसौनी E",
+        "day": 5,
+        "altitude_m": 4600,
+        "altitude_source": "TEST",
+        "description_en": "Synthetic stop.",
+        "description_ne": "परीक्षण बिसौनी।"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [86.1, 27.6]
+      }
+    }
+  ]
+}

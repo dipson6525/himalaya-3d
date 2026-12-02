@@ -372,3 +372,80 @@ li > .stop-text {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Plan tab (#24). The disclaimer stays at the top while the plan scrolls under it. */
+.plan-disclaimer {
+  position: sticky;
+  top: -1rem; /* .tab-panel has 1rem padding: stick to the panel's edge, not below it */
+  z-index: 1;
+  margin: -1rem -1rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--warn-bg);
+  font-size: 0.85rem;
+}
+
+.plan-disclaimer p {
+  margin: 0.25rem 0 0;
+}
+
+.day-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A day with a warning has a bar on the left and the word "Warning", not only a colour. */
+.day-row {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0 0.5rem 0.5rem;
+  border-left: 4px solid transparent;
+}
+
+.day-row[data-flagged='true'] {
+  border-left-color: var(--accent);
+}
+
+.flag-list {
+  margin: 0.35rem 0;
+  padding: 0.5rem 0.5rem 0.5rem 1.5rem;
+  background: var(--warn-bg);
+  font-size: 0.85rem;
+}
+
+.day-buttons,
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.day-buttons button,
+.plan-actions button {
+  min-width: 44px;
+  min-height: 44px; /* touch target, ui-design rule 6 */
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.day-buttons button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.day-buttons button:focus-visible,
+.plan-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.plan-rules {
+  color: var(--muted);
+  font-size: 0.8rem;
+}

@@ -160,7 +160,7 @@ test('side-panel tabs follow the WAI-ARIA tabs pattern', async ({ page }) => {
 
   await page.keyboard.press('ArrowRight');
   await expectSelected('Plan');
-  await expect(page.getByRole('tabpanel', { name: 'Plan' })).toContainText('issue #24');
+  await expect(page.getByRole('tabpanel', { name: 'Plan' })).toContainText('Not medical advice');
   // The Trek panel is hidden but still in the page (aria-controls must point at something).
   await expect(page.locator('#panel-trek')).toBeAttached();
   await expect(page.locator('#panel-trek')).toBeHidden();
