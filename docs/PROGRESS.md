@@ -17,12 +17,24 @@ what the TEAM must do next, open questions.
 - The shared distance lives in its own small provider, so a mouse move re-renders only the chart
   strip and the globe marker; the chart passes on at most one value per animation frame.
 - Found by the e2e test: Chart.js calls `onHover` only inside the plot area, so leaving the chart
-  never cleared the highlight; now the canvas's `mouseleave` does.
+  never cleared the highlight.
+- Code review then found: a highlighted day blocked clicks on the trail under it (now `drillPick`),
+  the marker itself could be selected or followed by the camera (now undone), a fast flick off
+  the chart could leave the marker behind (now Chart.js's own ordered events; the frame throttle is
+  gone), tests that compared a value with itself (now what Cesium and the chart really drew), and
+  accessibility claims that were too strong. All fixed.
+- The #20 speed e2e test now measures metres per second with a clock; on a busy machine the pause
+  click landed seconds late and the fixed wait made it fail.
 - Screenshot `docs/screenshots/m4-profile-map-link-synthetic.png` (synthetic route, real terrain).
 
-**Test evidence (local, Windows):** `npm run lint` clean; `npm run typecheck` clean; Vitest 165
-passed; `npm run e2e` 16 passed + 1 skipped with the token, and 16 passed + 1 skipped without
-(each mode skips the link test it cannot do exactly).
+**Test evidence (local, Windows, 2026-12-02, after the review fixes):** `npm run lint` clean;
+`npm run typecheck` clean; Vitest 165 passed; e2e with ONE worker
+(`npx playwright test --workers=1`): 18 passed with the token; 17 passed + 1 skipped without
+(chart → map needs a chart). Mutation checks, each made an e2e test fail: plain pick, marker never
+shown, any click counts as the trail, chart never draws, leaving the plot does not clear.
+Open problem: with several workers the e2e suite times out on this laptop, also on the commit
+that passed on 2026-11-24 (a931eb1, green on CI), so it is not from these changes; cause not
+found. CI (its own workers) is the check for parallel runs.
 
 **Team next**
 

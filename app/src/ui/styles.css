@@ -363,16 +363,6 @@ li > .stop-text {
   font-size: 0.8rem;
 }
 
-/* Text for screen readers and tests only: on the page, but not seen. */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Plan tab (#24). The disclaimer stays at the top while the plan scrolls under it. */
 .plan-disclaimer {
   position: sticky;

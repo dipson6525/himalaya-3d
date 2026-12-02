@@ -14,9 +14,10 @@
  *   download). A canvas means nothing to a screen reader, so it gets role="img" and a summary.
  * - The chart can be hidden (Hide / Show); on narrow screens (≤ 900 px) it starts hidden.
  * - Linked to the globe (#22): moving the mouse over the chart sets the highlighted distance
- *   (ProfileHoverContext, at most once per animation frame), and ProfileHoverMarker shows it on
- *   the trail; a click on the trail sets it too. The chart marks it with a dashed line and a dot,
- *   drawn by a small plugin that reads a ref, so the chart is redrawn, not rebuilt.
+ *   (ProfileHoverContext), and ProfileHoverMarker shows it on the trail; a click on the trail sets
+ *   it too. A small Chart.js plugin does both chart parts: afterEvent reads the mouse (Chart.js
+ *   already passes on at most one event per animation frame, in order), and afterDatasetsDraw
+ *   draws a dashed line and a dot from a ref, so the chart is redrawn, not rebuilt.
  */
 import {
   Chart,
@@ -33,7 +34,6 @@ import { t, type Language } from '../../i18n';
 import { splitRoute } from '../routes/loadRoutes';
 import type { RouteFile } from '../routes/types';
 import type { ProfileState } from './ElevationSampler';
-import { frameThrottle } from './frameThrottle';
 import { heightAt, stopsOnProfile, walkedTotals, type ProfileStop } from './profile';
 import { useProfileHover } from './profileHover';
 
@@ -96,14 +96,28 @@ export function ProfileStrip({ state, route, language, onRetry }: ProfileStripPr
   // Create the chart when there is a profile and the strip is open; destroy it in the cleanup.
   useEffect(() => {
     if (!profile || !expanded || !canvas.current) return;
-    // Mouse positions go to the shared highlight at most once per animation frame.
-    const hover = frameThrottle<number | null>(setHighlightM);
 
-    /** Draws the highlighted distance: a dashed vertical line and a dot on the terrain line. */
     const highlightPlugin: Plugin<'line'> = {
       id: 'profileHighlight',
+      /**
+       * Mouse or touch on the plot → the distance there. Off the plot (the axis labels) or off
+       * the chart (Chart.js calls that 'mouseout') → nothing highlighted.
+       */
+      afterEvent(chart, args) {
+        if (args.replay) return; // Chart.js repeats the last event when it redraws: not a new one
+        if (args.event.type === 'mouseout' || !args.inChartArea) {
+          setHighlightM(null);
+          return;
+        }
+        const km = chart.scales.x.getValueForPixel(args.event.x ?? 0);
+        if (km !== undefined) setHighlightM(Math.min(Math.max(km * 1000, 0), profile.lengthM));
+      },
+      /** Draws the highlighted distance: a dashed vertical line and a dot on the terrain line. */
       afterDatasetsDraw(chart) {
         const distanceM = highlightRef.current;
+        // For the e2e tests: the distance that is really drawn (they cannot look into a canvas).
+        chart.canvas.dataset.drawnHighlightM =
+          distanceM === null ? '' : String(Math.round(distanceM));
         if (distanceM === null) return;
         const { ctx, chartArea, scales } = chart;
         const x = scales.x.getPixelForValue(distanceM / 1000);
@@ -157,13 +171,6 @@ export function ProfileStrip({ state, route, language, onRetry }: ProfileStripPr
         responsive: true,
         maintainAspectRatio: false, // fill the strip's height
         interaction: { mode: 'nearest', intersect: false },
-        // Mouse over the plot → the distance under the mouse. (Chart.js calls onHover only inside
-        // the plot area; leaving the chart is handled by the canvas's mouseleave event below.)
-        onHover: (event, _elements, chart) => {
-          const km = chart.scales.x.getValueForPixel(event.x ?? 0);
-          if (km === undefined) return;
-          hover.push(Math.min(Math.max(km * 1000, 0), profile.lengthM));
-        },
         scales: {
           x: {
             type: 'linear',
@@ -207,15 +214,10 @@ export function ProfileStrip({ state, route, language, onRetry }: ProfileStripPr
       },
     });
     chartRef.current = chart;
-    // The mouse leaves the chart → nothing highlighted (on the chart and on the globe).
-    const element = canvas.current;
-    const onLeave = () => hover.push(null);
-    element.addEventListener('mouseleave', onLeave);
     return () => {
-      element.removeEventListener('mouseleave', onLeave);
-      hover.cancel();
       chartRef.current = null;
       chart.destroy();
+      setHighlightM(null); // e.g. "Hide profile" pressed while the mouse was on the chart
     };
   }, [profile, stops, expanded, language, setHighlightM]);
 

@@ -126,7 +126,7 @@ change many times a second in a small context of their own (or out of React enti
 | `itinerary` (list of days) | `AppState` | ItineraryEditor | AcclimatizationWarnings |
 | `layers` (earthquakes on/off, weather on/off) | `AppState` | LayerToggles | EarthquakeLayer, WeatherPanel, Credits |
 | `sunTime` (date and time) | `AppState` | SunSlider | CesiumGlobe (scene lighting / clock) |
-| `profileHighlightM` (distance along the trail, metres) | `ProfileHoverContext` (its own) | ElevationProfile (hover), RouteLayer (click on trail) | ProfileHoverMarker, ElevationProfile |
+| `profileHighlightM` (distance along the trail, metres) | `ProfileHoverContext` (its own) | ProfileStrip (hover), ProfileHoverMarker (click on trail) | ProfileHoverMarker, ProfileStrip |
 
 As built so far: the selected trek (#16), the flythrough's status and chosen speed (#19–#20) are
 `useState` in `App`, passed down as props (ADR-026, ADR-028, ADR-029); `AppState` comes later.
@@ -143,6 +143,7 @@ flowchart LR
   State --> Warn["AcclimatizationWarnings"]
   Chart["ElevationProfile"] -->|profileHighlightM| Hover[("ProfileHoverContext")]
   Hover --> Marker["ProfileHoverMarker"]
+  Marker -->|"click on the trail"| Hover
   Controls["FlythroughControls"] -->|"play() pause()<br/>setSpeed() jumpToDay()"| Ctrl["flythrough controller<br/>(App holds it, ADR-028)"]
   Ctrl --> Cam["FlythroughCamera"]
   Ctrl -->|flythroughStatus| State
