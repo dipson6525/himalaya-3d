@@ -5,6 +5,30 @@ what the TEAM must do next, open questions.
 
 ---
 
+## 2026-12-02 · M5 #24 Editable itinerary with warnings (owner: Unique)
+
+**Done**
+
+- Plan tab: a sticky "Not medical advice" banner, one row per night with a sleeping-stop
+  drop-down, move up / down, rest day, remove, add a day, reset; warnings next to the day they are
+  about, recomputed on every change (ADR-032).
+- Warning texts use the checker's own numbers; "no warnings" never says a plan is safe.
+- e2e with a synthetic high route (`high-route.geojson`, made-up altitudes). Screenshot
+  `docs/screenshots/m5-itinerary-warnings-synthetic.png`.
+- 22 new strings in English and Nepali (machine-drafted, in `docs/i18n-review.md`; the safety
+  sentences are high priority).
+
+**Test evidence (local, Windows, one e2e worker):** `npm run lint` clean; `npm run typecheck` clean;
+Vitest 179 passed; e2e 22 passed with the token, 21 passed + 1 skipped without. Mutation checks,
+each made `itinerary.spec.ts` fail: focus not put back, warning not tied to its drop-down, banner
+not sticky, reset doing nothing, the panel's `key` missing (after adding the cached-switch step).
+
+**Team next**
+
+- Unique: read `itinerary.ts` and `ItineraryPanel.tsx`; do exercises 14–16; check the warning
+  sentences against the guideline papers.
+- A native speaker checks the Nepali safety sentences first (`docs/i18n-review.md`).
+
 ## 2026-11-24 · M4 #22 Profile ↔ map link (owner: Dipson)
 
 **Done**

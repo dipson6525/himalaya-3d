@@ -76,9 +76,9 @@ flowchart LR
   TrekTab --> StopList["StopList (element today) #16<br/>day buttons #49"]:::dipson
   TrekTab --> FlyControls["FlythroughControls (exists) #19 #20<br/>play · pause · speed · day"]:::sparsh
   Panel --> PlanTab["PlanTab"]:::unique
-  PlanTab --> PlanNote["Disclaimer banner"]:::dipson
-  PlanTab --> Itinerary["ItineraryEditor #24"]:::unique
-  PlanTab --> Warnings["AcclimatizationWarnings #24<br/>uses lib/acclim #23"]:::unique
+  PlanTab --> PlanNote["PlanDisclaimer (exists) #24"]:::dipson
+  PlanTab --> Itinerary["ItineraryPanel (exists) #24"]:::unique
+  PlanTab --> Warnings["warnings in each day row (exists) #24<br/>uses lib/acclim #23"]:::unique
   Panel --> LayersTab["LayersTab"]:::dipson
   LayersTab --> Toggles["LayerToggles #25 #26"]:::dipson
   LayersTab --> Weather["WeatherPanel #26<br/>+ Open-Meteo credit"]:::dipson
@@ -130,7 +130,8 @@ change many times a second in a small context of their own (or out of React enti
 
 As built so far: the selected trek (#16), the flythrough's status and chosen speed (#19–#20) are
 `useState` in `App`, passed down as props (ADR-026, ADR-028, ADR-029); `AppState` comes later.
-`profileHighlightM` lives in `ProfileHoverProvider` as planned (#22, ADR-031).
+`profileHighlightM` lives in `ProfileHoverProvider` as planned (#22, ADR-031). The itinerary is
+local state of `ItineraryPanel`, because only the Plan tab uses it (#24, ADR-032).
 
 `CesiumGlobe` also shares the Cesium Viewer through `ViewerContext` (added in #15). It does not
 change after start-up, so sharing it re-renders nothing.
