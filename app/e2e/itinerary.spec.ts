@@ -47,6 +47,7 @@ test('warnings sit next to their day and follow every edit at once', async ({ pa
   await expect(page.getByLabel('Day 3: sleep at')).toHaveAccessibleDescription(/600 m higher/);
 
   if (process.env.UPDATE_SCREENSHOTS === '1') {
+    await rows.nth(2).locator('.flag-list').scrollIntoViewIfNeeded(); // show a warned day
     await saveScreenshot(page, SCREENSHOT);
   }
 
@@ -115,6 +116,14 @@ test('the disclaimer stays visible, and another trek starts its own plan', async
   await page.getByRole('tab', { name: 'Plan' }).click();
   await expect(rows).toHaveCount(2); // Test Route's two nights
   await expect(summary).toHaveAttribute('data-warnings', '0');
+
+  // Back to the first trek, which comes from the cache this time, so the panel is never emptied
+  // in between: it must still start afresh, not mix one trek's days with the other's stops.
+  await page.getByRole('tab', { name: 'Trek' }).click();
+  await page.getByLabel('Choose a trek').selectOption('high-route');
+  await page.getByRole('tab', { name: 'Plan' }).click();
+  await expect(rows).toHaveCount(5); // its own five nights again (not the six from before)
+  await expect(summary).toHaveAttribute('data-warnings', '2');
 });
 
 test('without any trek the Plan tab says so, under the disclaimer', async ({ page }) => {
