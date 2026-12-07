@@ -13,6 +13,11 @@
  *   destroyed in its cleanup, and only the parts that are needed are registered (smaller
  *   download). A canvas means nothing to a screen reader, so it gets role="img" and a summary.
  * - The chart can be hidden (Hide / Show); on narrow screens (≤ 900 px) it starts hidden.
+ * - Linked to the globe (#22): moving the mouse over the chart sets the highlighted distance
+ *   (ProfileHoverContext), and ProfileHoverMarker shows it on the trail; a click on the trail sets
+ *   it too. A small Chart.js plugin does both chart parts: afterEvent reads the mouse (Chart.js
+ *   already passes on at most one event per animation frame, in order), and afterDatasetsDraw
+ *   draws a dashed line and a dot from a ref, so the chart is redrawn, not rebuilt.
  */
 import {
   Chart,
@@ -22,13 +27,15 @@ import {
   LineElement,
   PointElement,
   Tooltip,
+  type Plugin,
 } from 'chart.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t, type Language } from '../../i18n';
 import { splitRoute } from '../routes/loadRoutes';
 import type { RouteFile } from '../routes/types';
 import type { ProfileState } from './ElevationSampler';
-import { stopsOnProfile, walkedTotals, type ProfileStop } from './profile';
+import { heightAt, stopsOnProfile, walkedTotals, type ProfileStop } from './profile';
+import { useProfileHover } from './profileHover';
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, Tooltip, Filler);
 
@@ -56,6 +63,11 @@ export function ProfileStrip({ state, route, language, onRetry }: ProfileStripPr
     () => typeof window === 'undefined' || !window.matchMedia('(max-width: 900px)').matches,
   );
   const canvas = useRef<HTMLCanvasElement>(null);
+  const chartRef = useRef<Chart | null>(null);
+  // The highlighted distance (from the chart or a click on the trail), shared with the globe.
+  const { highlightM, setHighlightM } = useProfileHover();
+  // The plugin that draws the highlight reads this ref, so a new highlight needs only a redraw.
+  const highlightRef = useRef<number | null>(null);
 
   const line = route ? splitRoute(route).route : null;
   // The profile to draw: only a sampled one, and only for the trek that is shown now.
@@ -84,8 +96,54 @@ export function ProfileStrip({ state, route, language, onRetry }: ProfileStripPr
   // Create the chart when there is a profile and the strip is open; destroy it in the cleanup.
   useEffect(() => {
     if (!profile || !expanded || !canvas.current) return;
+
+    const highlightPlugin: Plugin<'line'> = {
+      id: 'profileHighlight',
+      /**
+       * Mouse or touch on the plot → the distance there. Off the plot (the axis labels) or off
+       * the chart (Chart.js calls that 'mouseout') → nothing highlighted.
+       */
+      afterEvent(chart, args) {
+        if (args.replay) return; // Chart.js repeats the last event when it redraws: not a new one
+        if (args.event.type === 'mouseout' || !args.inChartArea) {
+          setHighlightM(null);
+          return;
+        }
+        const km = chart.scales.x.getValueForPixel(args.event.x ?? 0);
+        if (km !== undefined) setHighlightM(Math.min(Math.max(km * 1000, 0), profile.lengthM));
+      },
+      /** Draws the highlighted distance: a dashed vertical line and a dot on the terrain line. */
+      afterDatasetsDraw(chart) {
+        const distanceM = highlightRef.current;
+        // For the e2e tests: the distance that is really drawn (they cannot look into a canvas).
+        chart.canvas.dataset.drawnHighlightM =
+          distanceM === null ? '' : String(Math.round(distanceM));
+        if (distanceM === null) return;
+        const { ctx, chartArea, scales } = chart;
+        const x = scales.x.getPixelForValue(distanceM / 1000);
+        const y = scales.y.getPixelForValue(heightAt(profile, distanceM));
+        ctx.save();
+        ctx.strokeStyle = '#ffffff';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = LINE_COLOR;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      },
+    };
+
     const chart = new Chart(canvas.current, {
       type: 'line',
+      plugins: [highlightPlugin],
       data: {
         datasets: [
           {
@@ -155,8 +213,19 @@ export function ProfileStrip({ state, route, language, onRetry }: ProfileStripPr
         },
       },
     });
-    return () => chart.destroy();
-  }, [profile, stops, expanded, language]);
+    chartRef.current = chart;
+    return () => {
+      chartRef.current = null;
+      chart.destroy();
+      setHighlightM(null); // e.g. "Hide profile" pressed while the mouse was on the chart
+    };
+  }, [profile, stops, expanded, language, setHighlightM]);
+
+  // A new highlight (from the chart or the map): store it for the plugin and redraw.
+  useEffect(() => {
+    highlightRef.current = highlightM;
+    chartRef.current?.draw();
+  }, [highlightM]);
 
   if (state.status === 'idle' || !line) return null; // no trek shown: no strip (ui-design)
 
@@ -187,6 +256,7 @@ export function ProfileStrip({ state, route, language, onRetry }: ProfileStripPr
       data-status={state.status}
       data-no-terrain={noTerrain}
       data-samples={profile ? profile.points.length : 0}
+      data-highlight-m={highlightM === null ? '' : Math.round(highlightM)}
     >
       <div className="profile-header">
         <h2 id="profile-heading">{t('profile.heading', language)}</h2>
