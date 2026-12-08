@@ -4,7 +4,8 @@
  *
  * The medical disclaimer lives in the footer of the layout so it is visible on every
  * screen, as required by our safety rule. The side panel has three tabs (SidePanel.tsx):
- * Trek (choose a trek, see its stops, play the flythrough), Plan and Layers (later issues).
+ * Trek (choose a trek, see its stops, play the flythrough), Plan (the editable itinerary with
+ * its acclimatization warnings, #24) and Layers (later issues).
  *
  * Layers that draw on the globe (RouteLayer, StageLayer, FlythroughLayer) and the profile's
  * terrain sampler (ElevationSampler) are children of CesiumGlobe, so they can reach the Cesium
@@ -24,6 +25,8 @@ import { ElevationSampler, type ProfileState } from '../features/elevation/Eleva
 import { ProfileHoverProvider } from '../features/elevation/ProfileHoverContext';
 import { ProfileHoverMarker } from '../features/elevation/ProfileHoverMarker';
 import { ProfileStrip } from '../features/elevation/ProfileStrip';
+import { PlanDisclaimer } from '../features/acclimatization/PlanDisclaimer';
+import { ItineraryPanel } from '../features/itinerary/ItineraryPanel';
 import { FlythroughControls } from '../features/routes/FlythroughControls';
 import { routeStages } from '../features/routes/routeEntities';
 import { RouteLayer } from '../features/routes/RouteLayer';
@@ -144,7 +147,19 @@ export function App() {
     {
       id: 'plan',
       labelKey: 'tabs.plan',
-      content: <p>{t('plan.comingSoon', LANGUAGE)}</p>,
+      banner: <PlanDisclaimer language={LANGUAGE} />,
+      content: (
+        <>
+          {currentRoute ? (
+            // The key makes another trek start its own plan (a new component, fresh state).
+            <ItineraryPanel key={routes.selectedId} route={currentRoute} language={LANGUAGE} />
+          ) : (
+            <p>{t('plan.noTrek', LANGUAGE)}</p>
+          )}
+        </>
+      ),
+      // The tab starts with the disclaimer text, not a control, so the panel itself is a Tab stop
+      // and a keyboard user does not skip past the disclaimer.
       hasControls: false,
     },
     {

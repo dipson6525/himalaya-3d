@@ -160,7 +160,7 @@ test('side-panel tabs follow the WAI-ARIA tabs pattern', async ({ page }) => {
 
   await page.keyboard.press('ArrowRight');
   await expectSelected('Plan');
-  await expect(page.getByRole('tabpanel', { name: 'Plan' })).toContainText('issue #24');
+  await expect(page.getByRole('tabpanel', { name: 'Plan' })).toContainText('Not medical advice');
   // The Trek panel is hidden but still in the page (aria-controls must point at something).
   await expect(page.locator('#panel-trek')).toBeAttached();
   await expect(page.locator('#panel-trek')).toBeHidden();
@@ -180,7 +180,8 @@ test('side-panel tabs follow the WAI-ARIA tabs pattern', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Choose a trek')).toBeFocused();
 
-  // A panel with no controls (Plan) is itself the next Tab stop, so its text is not skipped.
+  // A panel that starts with text (Plan: the disclaimer) is itself the next Tab stop, so that
+  // text is not skipped.
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('ArrowRight');
   await expectSelected('Plan');

@@ -565,3 +565,32 @@ main facts only (totals, highest terrain point, stops, stage lengths) as text, n
 any distance. After a touch the highlight stays until the next touch off the plot. CI has no
 token, so chart → map and "the chart marks a map click" run only locally; clicking the trail runs
 in both.
+
+## ADR-032 · Editable itinerary: plan as local state, warnings always recomputed (Unique, 2026-12-02)
+
+**Context:** Issue #24 (FR5, FR6): edit the day-by-day plan and see the acclimatization check at
+once, next to the day it is about, with a "not medical advice" disclaimer always visible.
+**Decision:**
+- The plan is a list of nights ({key, stopId}); every edit is a pure function that returns a new
+  list (`features/itinerary/itinerary.ts`). The key stays with a day when it is moved.
+- The warnings are never stored: `flagsByDay` runs the checker (ADR-024) on every render.
+- The plan is local state of `ItineraryPanel`, not `AppState` (ADR-018): only this panel uses it.
+  `App` gives the panel the trek's id as `key`, so another trek starts its own plan; edits to the
+  trek left behind are not kept.
+- Wording: each warning says what is unusual and what the check asks for, with the numbers taken
+  from the checker's constants. "No warnings" says it does not mean the plan is safe.
+- The disclaimer is the tab's banner, above the part that scrolls (and in the page footer), so it
+  cannot scroll away or cover the focused control (a first, sticky version could; code review).
+- The text says in words that the first night is not checked (there is no night before it), and
+  the status line names the days, so a warning that only moves to another day is announced too.
+- A warning is the word "Warning", a bar and `aria-describedby` on the day's drop-down, not only a
+  colour. Buttons that cannot be used are `aria-disabled` so they keep the keyboard focus; after a
+  move or a removal the focus is put on the matching button.
+- `useRoutes` also runs the itinerary check inside its `try`, so a bad route file shows "could not
+  load" instead of blanking the page and the disclaimer.
+**Alternatives:** drag and drop (needs a keyboard alternative anyway); storing the warnings (can
+go out of date); keeping plans per trek or in the browser (not asked for; possible later).
+**Limits:** Two rules of thumb only; no rate of ascent within a day, no personal history, no
+symptoms. Guidance, not medical advice. The route schema allows altitudes that are not whole metres;
+a gain of, say, 500.4 m would then read "500 m higher … at most 500 m" (no real data yet; whole
+metres in the data avoid it).

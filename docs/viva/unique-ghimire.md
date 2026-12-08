@@ -27,6 +27,9 @@ environment, shared folder paths, a citation template, and smoke tests.
 | `data-prep/tests/test_schema.py` | One test per rule, plus a check of every real route file | FR2 |
 | `app/src/features/routes/types.ts` | The same shape as TypeScript types + type guards, for the front end | FR2 |
 | `app/src/features/routes/types.test.ts` | Vitest check of the type guards | FR2 |
+| `app/src/features/itinerary/itinerary.ts` (+ test), `ItineraryPanel.tsx` | Edits of the plan; the Plan tab's editor | FR6 |
+| `app/src/features/acclimatization/flagText.ts` (+ test), `PlanDisclaimer.tsx` | Warnings in words; the sticky disclaimer | FR5, NFR6 |
+| `app/e2e/itinerary.spec.ts` | Browser tests: warnings follow edits, keyboard, disclaimer, trek change | FR5, FR6 |
 | `data-prep/prep/overpass.py` | One cached, polite Overpass request per route; never in CI | FR2 |
 | `data-prep/prep/build_route.py` | Spec → ways → one trail → simplified → checked → GeoJSON | FR2 |
 | `data-prep/route-specs/` | One hand-written TOML spec per trek, plus `_template.toml` | FR2 |
@@ -267,6 +270,40 @@ the counter; `>` → `>=` in each of the three comparisons; never resetting the 
 - The proposal's flowchart does not say what to do with nights at or below 3,000 m in the run
   counter; we reset it (team decision, ADR-024) because the guideline only applies above 3,000 m.
 
+### The editable itinerary (`features/itinerary/`, `features/acclimatization/`, issue #24)
+
+**What the user gets.** The Plan tab: the "Not medical advice" banner, one row per night with a
+drop-down for the sleeping stop, buttons (up, down, rest day, remove), "add a day" and "reset".
+Warnings appear under the day they are about and change with every edit.
+
+**Data flow.**
+
+```
+route stops ──itineraryFromStops──► days [{key, stopId}, …]   (React state)
+                                      │  every edit = a pure function → a NEW list
+days + stops ──flagsByDay──► altitudes per night ──checkItinerary (#23)──► warnings per day
+             (on every render, never stored)                                └─ flagText → words
+```
+
+**Worked example** (the synthetic test route: 2,800 · 3,200 · 3,800 · 4,200 · 4,600 m):
+- Night 3: 3,800 − 3,200 = 600 > 500 and 3,800 > 3,000 → "too fast" on day 3.
+- Nights 2, 3, 4, 5 each sleep higher above 3,000 m: g = 1, 2, 3, 4; 4 > 3 → "rest day needed" on
+  day 5.
+- A rest day after day 4: … 4,200 · **4,200** · 4,600. The rest day resets g to 0, night 6 makes
+  it 1 → only "too fast" is left.
+- Day 3 at 3,200 instead: night 4 is 4,200 − 3,200 = 1,000 > 500 → the warning moves to day 4.
+
+**Why a `key` per day and per trek.** Moving a day moves its row; React follows it by its key. The
+trek's id as the panel's key makes another trek start afresh. Without it, switching between two
+treks that are already downloaded would mix one trek's days with the other's stops and crash;
+a mutation check showed the test had to switch back to a cached trek to see that.
+
+**Safety wording.** "No warnings" says it does not mean the plan is safe. The rules text says the
+first night is not checked (one single night at 4,600 m gives no warning, because there is no
+night before it). The numbers in the sentences come from the checker's constants; the words must
+be checked by people. The banner sits above the scrolling part, so it never scrolls away and never
+covers the control that has the focus.
+
 ## Key concepts from first principles
 
 - **GeoJSON**: a JSON format for map features. Coordinates are `[longitude, latitude]` — note
@@ -393,6 +430,21 @@ the counter; `>` → `>=` in each of the three comparisons; never resetting the 
 36. **Is this medical advice?** — No. It applies one rule of thumb to sleeping altitudes only and
     knows nothing about the person; the disclaimer is always shown.
 
+37. **Why are the warnings not stored in state?** — They follow from the plan; storing them makes
+    two copies that can disagree. They are recomputed on every render.
+38. **Why do the edit functions return a new list?** — React sees the change by the new list, and
+    "Reset" can still rebuild the original; the tests check the old list is untouched.
+39. **What happens with a route file whose days are wrong?** — `useRoutes` runs the check inside
+    `try`: the user sees "could not load", and the page with the disclaimer stays.
+40. **Does "no warnings" mean the plan is safe?** — No, and the text says so: two rules of thumb
+    about sleeping altitude only.
+41. **How does a screen-reader user know which day a warning is about?** — The warning is the
+    description (`aria-describedby`) of that day's drop-down, and starts with "Warning".
+42. **Why aria-disabled and moving the focus?** — A disabled button, or a row that moved or was
+    removed, loses the keyboard focus; the user would have to start again at the top.
+43. **The plan is one night at 4,600 m and there is no warning. Is that right?** — Yes for the code:
+    the rules compare a night with the one before; the first night has none. The tab says so.
+
 ## AI use in this part
 
 - **Issue #6 (2026-11-20):** Claude Code drafted `docs/data-schema.md`, `prep/schema.py`,
@@ -417,6 +469,11 @@ the counter; `>` → `>=` in each of the three comparisons; never resetting the 
   section, and ran the mutation check. Hand-checking the test matrix found one weak test (a
   "reset" case that used a descent, so it could not fail for the reason it claimed); it was
   replaced before the PR.
+
+- **Issue #24 (2026-12-02):** Claude Code wrote `itinerary.ts`, `ItineraryPanel.tsx`,
+  `flagText.ts`, `PlanDisclaimer.tsx`, their tests, ADR-032 and this section. Mutation checks
+  showed a missing test step (switching back to a cached trek), which was added. You must check
+  every warning sentence against the guideline papers yourself.
 
 ## Prove you understand it (do these by hand, no AI)
 
@@ -444,6 +501,13 @@ the counter; `>` → `>=` in each of the three comparisons; never resetting the 
     by adding it as a test.
 13. Explain to a teammate why `nightsFromStops` for stops on days 1, 2, 4 gives four nights.
 
+14. Work out by hand the warnings for nights at 2,900, 3,400, 3,900, 4,300, 4,300, 4,700 m, then
+    check with a new `flagsByDay` test.
+15. In `App.tsx`, remove the `key` of `ItineraryPanel`, run
+    `npx playwright test e2e/itinerary.spec.ts --workers=1`, explain the failure, put it back.
+16. Read the two rule sentences in the Plan tab next to the guideline papers and write down any
+    word that says more than the paper does.
+
 ## Changelog
 
 - 2026-11-19 — M0: venv, pinned requirements, paths, cache policy, citation template.
@@ -457,3 +521,5 @@ the counter; `>` → `>=` in each of the three comparisons; never resetting the 
   questions 30–36, exercises 11–13.
 - 2026-11-21 — #15: `route_index.py` added (index regenerated by `build_route`; a test checks
   the committed index matches the route files).
+- 2026-12-02 — M5 #24: editable itinerary (data flow, worked example, keys, safety wording),
+  questions 37–42, exercises 14–16, AI use.

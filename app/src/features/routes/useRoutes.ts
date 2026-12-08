@@ -10,7 +10,8 @@
  *   map, even when the user chose the same trek again in between (ADR-026).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchRoute, fetchRouteIndex, type RouteSummary } from './loadRoutes';
+import { flagsByDay, itineraryFromStops } from '../itinerary/itinerary';
+import { fetchRoute, fetchRouteIndex, splitRoute, type RouteSummary } from './loadRoutes';
 import { routeDrawing, routeStages } from './routeEntities';
 import type { RouteFile } from './types';
 
@@ -64,11 +65,13 @@ export function useRoutes(): RoutesState {
       try {
         const file = await fetchRoute(id);
         // Check the file's shape HERE, inside try: if it were only discovered while rendering,
-        // the error would blank the whole page (including the medical disclaimer). Both helpers
-        // that App and the layers call while rendering are run once here, so a file that would
-        // make either of them throw is reported as "could not load" instead.
+        // the error would blank the whole page (including the medical disclaimer). Everything that
+        // App, the layers and the Plan tab work out from a file while rendering is run once here,
+        // so a file that would make any of it throw is reported as "could not load" instead.
         routeDrawing(file, 'en');
         routeStages(file);
+        const stops = splitRoute(file).stops.map((stop) => stop.properties);
+        flagsByDay(itineraryFromStops(stops), stops); // the Plan tab (#24)
         cache.current.set(id, file); // a good file is worth keeping even if it arrived late
         if (latestRequest.current !== request) return; // a newer select() call has happened
         setCurrent(file);
